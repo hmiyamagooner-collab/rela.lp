@@ -345,7 +345,7 @@ footer a.ig.sns-x svg{filter:drop-shadow(0 6px 16px rgba(255,255,255,.14))}
   </div>
   <div class="seq s5" style="text-align:center;margin-top:26px"><a class="btn btn-glow" href="https://rela.website/en/">Start RELA now</a></div>
   <p class="seq s5" style="text-align:center;margin-top:8px;font-size:12.5px;line-height:1.5">Create a free account – no credit card required.</p>
-  <p class="note seq s5"><a href="./lp.html#plans" style="color:var(--cyan);text-decoration:underline;font-weight:700">Start a 3-day Standard trial</a> – payment method required. Then US$9.99/month plus applicable tax unless canceled at least 24 hours before the trial ends.</p>
+  <p class="note seq s5"><a href="./lp.html#plans" style="color:var(--cyan);text-decoration:underline;font-weight:700">Start a 3-day Standard trial</a> – payment method required. Then <span data-camp-price="standard">US$9.99</span>/month plus applicable tax unless canceled at least 24 hours before the trial ends.</p>
 
 </main>
 <div class="theme-player">
@@ -456,4 +456,5 @@ footer a.ig.sns-x svg{filter:drop-shadow(0 6px 16px rgba(255,255,255,.14))}
 (function(){function mark(el){try{if(el&&el.getAttribute&&el.getAttribute('translate')!=='no'&&!el.closest('[translate="no"]'))el.setAttribute('translate','no');}catch(e){}}function scan(root){try{var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n;while(n=w.nextNode()){if(/RELA/.test(n.nodeValue||''))mark(n.parentElement);}}catch(e){}}function init(){scan(document.body);try{new MutationObserver(function(ms){ms.forEach(function(m){(m.addedNodes||[]).forEach(function(nd){if(nd.nodeType===1)scan(nd);else if(nd.nodeType===3&&/RELA/.test(nd.nodeValue||''))mark(nd.parentElement);});});}).observe(document.body,{childList:true,subtree:true});}catch(e){}}if(document.readyState!=='loading')init();else document.addEventListener('DOMContentLoaded',init);})();</script>
 
 
+<script type="module" src="../campaign.js"></script>
 </body></html>

@@ -9,6 +9,8 @@
 
 // Supabase はアプリ本体(renai-crm)と“同一プロジェクト”＝同じ user_id になる（名寄せの要）。
 // ここに置くのは publishable(anon) キー＝公開前提なので安全。
+import { campaignPrice } from './campaign.js';   // 期間限定のキャンペーン価格(表示だけ)
+
 const SUPABASE_URL = 'https://xmuvgobfompdwhgxnpis.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ne7Q3eR3b-9vkfvk6JuLBw_h0FdkxYt';
 const SUPABASE_SDK_URL = 'https://esm.sh/@supabase/supabase-js@2';
@@ -44,6 +46,17 @@ const PLAN_META = EN ? {
   premium:   { name: 'PREMIUM',      price: '¥3,800', sub: true,  trial: 0 },
   coins_180: { name: 'RELA 180コイン', price: '¥300',   sub: false, trial: 0 }
 };
+
+// 画面に出す値段: キャンペーン期間中はキャンペーン価格(期間は campaign.js)。開いたまま期間をまたいでも合うように、使うたびに決める
+function planMeta(plan) {
+  const m = PLAN_META[plan] || {};
+  const c = campaignPrice(plan);
+  return c ? Object.assign({}, m, { price: (EN ? 'US' : '') + c }) : m;
+}
+function planLabel(plan) {
+  const label = PLAN_LABEL[plan] || '';
+  return campaignPrice(plan) ? label.replace(PLAN_META[plan].price, planMeta(plan).price) : label;
+}
 
 let sb = null;           // Supabaseクライアント
 let rc = null;           // RevenueCat Purchases インスタンス
@@ -116,7 +129,7 @@ window.__rcClose = closeModal;
 function esc(s) { return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function viewLogin(plan) {
   if (EN) return '<h3 class="rc-h">Sign in to subscribe</h3>'
-    + '<p class="rc-p">You are subscribing to ' + esc(PLAN_LABEL[plan] || '') + '. We will email you a sign-in link (the same account works in the app).</p>'
+    + '<p class="rc-p">You are subscribing to ' + esc(planLabel(plan)) + '. We will email you a sign-in link (the same account works in the app).</p>'
     + '<input id="rc-email" class="rc-input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" />'
     + '<button id="rc-send" class="btn btn-grad rc-btn" data-plan="' + esc(plan) + '">Send sign-in link</button>'
     + '<p id="rc-msg" class="rc-msg"></p>'
@@ -151,9 +164,9 @@ function viewDone(plan, info) {
       var end = null;
       try { var ent = info && info.entitlements && info.entitlements.active && info.entitlements.active.standard; var raw = ent && (ent.expirationDate || ent.expiresDate); if (raw) end = new Date(raw); } catch (e) {}
       if (!end || isNaN(end.getTime())) end = new Date(Date.now() + 3 * 864e5);
-      trialEn = '<br><b>Your 3-day free trial has started and ends on ' + esc(enDate(end)) + '.</b> Unless you cancel at least 24 hours before then, US$9.99 plus applicable tax will be charged on that date and your Standard plan will renew automatically each month until canceled. A confirmation email with a link to manage or cancel your subscription will be sent to you.';
+      trialEn = '<br><b>Your 3-day free trial has started and ends on ' + esc(enDate(end)) + '.</b> Unless you cancel at least 24 hours before then, ' + esc(planMeta('standard').price) + ' plus applicable tax will be charged on that date and your Standard plan will renew automatically each month until canceled. A confirmation email with a link to manage or cancel your subscription will be sent to you.';
     }
-    var bodyEn = isCoinEn ? (COIN_PACKAGES[plan] + ' coins have been added.' + noteEn) : (esc(PLAN_LABEL[plan] || '') + ' is now active.' + trialEn + noteEn);
+    var bodyEn = isCoinEn ? (COIN_PACKAGES[plan] + ' coins have been added.' + noteEn) : (esc(planLabel(plan)) + ' is now active.' + trialEn + noteEn);
     return '<h3 class="rc-h">Thank you for your purchase</h3>'
       + '<p class="rc-p">' + bodyEn + '</p>'
       + '<a class="btn btn-grad rc-btn" href="https://rela.website/en/">Open RELA</a>';
@@ -173,7 +186,7 @@ function viewError(msg) {
 //   ・有料購入は18歳以上(または居住地の成年年齢以上)に限定
 function viewConfirm(plan) {
   if (!EN) return viewConfirmJa(plan);
-  var m = PLAN_META[plan] || {};
+  var m = planMeta(plan);
   var r = [];
   function row(k, v) { r.push('<div class="rc-row"><span>' + k + '</span><b>' + v + '</b></div>'); }
   var TERMS = '<a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>';
@@ -223,7 +236,7 @@ function viewConfirm(plan) {
 /* ---- 日本語版(従来どおり・不変) ---- */
 function viewLoginJa(plan) {
   return '<h3 class="rc-h">ログインして申し込む</h3>'
-    + '<p class="rc-p">' + esc(PLAN_LABEL[plan] || '') + ' に申し込みます。メールアドレスへログインリンクを送ります（同じアカウントでアプリでも有効になります）。</p>'
+    + '<p class="rc-p">' + esc(planLabel(plan)) + ' に申し込みます。メールアドレスへログインリンクを送ります（同じアカウントでアプリでも有効になります）。</p>'
     + '<input id="rc-email" class="rc-input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" />'
     + '<button id="rc-send" class="btn btn-grad rc-btn" data-plan="' + esc(plan) + '">ログインリンクを送る</button>'
     + '<p id="rc-msg" class="rc-msg"></p>'
@@ -245,7 +258,7 @@ function viewDoneJa(plan) {
   var reflectNote = '<br><span style="opacity:.85">同じアカウントでログインしたRELA（アプリ／ブラウザ）に反映されます。反映まで少し時間がかかる場合は、アプリを開き直してください。<br>💡 どの端末・ブラウザでも確実に反映させるには、アプリの設定「データの引継ぎ」で<b>メールアドレスとパスワードの登録</b>がおすすめです。</span>';
   var body = isCoin
     ? (COIN_PACKAGES[plan] + 'コインを付与しました。' + reflectNote)
-    : (esc(PLAN_LABEL[plan] || '') + ' が有効になりました。' + reflectNote);
+    : (esc(planLabel(plan)) + ' が有効になりました。' + reflectNote);
   return '<h3 class="rc-h">ご購入ありがとうございます</h3>'
     + '<p class="rc-p">' + body + '</p>'
     + '<a class="btn btn-grad rc-btn" href="https://rela.website/">RELAをひらく</a>';
@@ -257,7 +270,7 @@ function viewErrorJa(msg) {
 }
 // 申込み最終確認画面（特商法：ボタン押下で課金契約が成立することを明示）
 function viewConfirmJa(plan) {
-  var m = PLAN_META[plan] || {};
+  var m = planMeta(plan);
   var r = [];
   function row(k, v) { r.push('<div class="rc-row"><span>' + k + '</span><b>' + v + '</b></div>'); }
   row('プラン', esc(m.name || '') + (m.sub ? '（月額プラン）' : '（単発購入）'));
