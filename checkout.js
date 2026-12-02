@@ -65,6 +65,59 @@ let rc = null;           // RevenueCat Purchases インスタンス
 let rcKey = null;        // /api/rc-config から取得した公開キー（null=未取得, ''=未設定）
 let currentUser = null;  // ログイン中ユーザー
 
+/* ============ 指示書#128: アプリと同じメールで購入してもらう ============ */
+// アプリから #email= で渡されたメールを覚え、アドレス欄からはすぐ消す(# 以降はサーバーに送られない。ログインのメールから戻った後も使うので 24 時間だけ端末に置く)。
+const APP_EMAIL_KEY = 'rela_app_email';
+const APP_EMAIL_TTL = 24 * 3600 * 1000;
+const isEmail = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v || '');
+const appEmail = (function () {
+  try {
+    const u = new URL(location.href);
+    const hp = new URLSearchParams(u.hash.replace(/^#/, ''));
+    const q = (hp.get('email') || '').trim();
+    if (hp.has('email')) {   // アドレス欄は #plans に戻し、料金プランの位置へ移す
+      history.replaceState(null, '', u.pathname + u.search + '#plans');
+      window.addEventListener('load', () => { const p = document.getElementById('plans'); if (p && p.scrollIntoView) p.scrollIntoView(); });
+    }
+    if (isEmail(q)) { localStorage.setItem(APP_EMAIL_KEY, JSON.stringify({ v: q, at: Date.now() })); return q; }
+    const s = JSON.parse(localStorage.getItem(APP_EMAIL_KEY) || 'null');
+    if (s && isEmail(s.v) && Date.now() - s.at < APP_EMAIL_TTL) return s.v;
+  } catch (e) {}
+  return '';
+})();
+const SAME_EMAIL_NOTICE = EN
+  ? 'Buy with the same email you use in the app. If you use a different email, your purchase will not appear in the app.'
+  : 'アプリと同じメールで購入してください。違うメールだとアプリに反映されません。';
+const isOtherEmail = (v) => !!appEmail && !!(v || '').trim() && (v || '').trim().toLowerCase() !== appEmail.toLowerCase();
+const NOTICE_BOX = 'margin:10px 0;padding:11px 13px;border:2px solid #ffd27a;border-radius:12px;background:rgba(255,210,122,.14);color:#ffe3a8;font-size:13px;font-weight:700;line-height:1.7;text-align:left;overflow-wrap:anywhere';
+const WARN_BOX = 'margin:8px 0;padding:11px 13px;border:2px solid #ff8f7a;border-radius:12px;background:rgba(255,110,90,.18);color:#ffd0c6;font-size:13px;font-weight:700;line-height:1.7;text-align:left;overflow-wrap:anywhere';
+function noticeBox() {
+  return appEmail ? '<div class="rc-same-email" style="' + NOTICE_BOX + '">' + esc(SAME_EMAIL_NOTICE) + '<br>' + (EN ? 'Email in the app: ' : 'アプリのメール: ') + esc(appEmail) + '</div>' : '';
+}
+// メールを変えた時に、もう一度注意を出す
+function emailWarnBox() {
+  return '<div id="rc-email-warn" style="display:none;' + WARN_BOX + '">' + (EN ? 'This is not the email you use in the app. ' : 'アプリのメールと違います。') + esc(SAME_EMAIL_NOTICE) + '</div>';
+}
+document.addEventListener('input', (ev) => {
+  if (!ev.target || ev.target.id !== 'rc-email') return;
+  const w = document.getElementById('rc-email-warn');
+  if (w) w.style.display = isOtherEmail(ev.target.value) ? 'block' : 'none';
+});
+// 確認画面: 端末に別のアカウントのログインが残っていることがある
+function accountBox(plan) {
+  if (!appEmail) return '';
+  const cur = (currentUser && currentUser.email) || '';
+  if (!isOtherEmail(cur)) return noticeBox();
+  return '<div class="rc-other-account" style="' + WARN_BOX + '">' + (EN ? 'You are signed in as ' : 'いまログインしているのは ') + esc(cur) + (EN ? '. ' : ' です。') + esc(SAME_EMAIL_NOTICE) + '<br>' + (EN ? 'Email in the app: ' : 'アプリのメール: ') + esc(appEmail) + '</div>'
+    + '<button class="btn btn-grad rc-btn" data-rc-relogin="' + esc(plan) + '">' + (EN ? 'Sign in with the app email instead' : 'アプリのメールでログインし直す') + '</button>';
+}
+// 料金プランの上にも出す
+function paintPlansNotice() {
+  const el = appEmail && document.getElementById('plans');
+  if (!el || el.querySelector('.rc-same-email')) return;
+  el.insertAdjacentHTML('afterbegin', '<div style="max-width:640px;margin:0 auto;padding:0 16px">' + noticeBox() + '</div>');
+}
+
 /* ============ Supabase ============ */
 async function ensureSupabase() {
   if (sb) return sb;
@@ -131,8 +184,10 @@ window.__rcClose = closeModal;
 function esc(s) { return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function viewLogin(plan) {
   if (EN) return '<h3 class="rc-h">Sign in to subscribe</h3>'
-    + '<p class="rc-p">You are subscribing to ' + esc(planLabel(plan)) + '. We will email you a sign-in link (the same account works in the app).</p>'
-    + '<input id="rc-email" class="rc-input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" />'
+    + '<p class="rc-p">You are subscribing to ' + esc(planLabel(plan)) + '. We will email you a sign-in link. It applies in the app only if you use the same email as in the app.</p>'
+    + noticeBox()
+    + '<input id="rc-email" class="rc-input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(appEmail) + '" />'
+    + emailWarnBox()
     + '<button id="rc-send" class="btn btn-grad rc-btn" data-plan="' + esc(plan) + '">Send sign-in link</button>'
     + '<p id="rc-msg" class="rc-msg"></p>'
     + '<button class="rc-x" data-rc-close aria-label="Close">×</button>';
@@ -245,6 +300,7 @@ function viewConfirm(plan) {
     consent = 'By selecting the button, you agree to the ' + TERMS + ' and confirm your purchase as described above.';
   }
   return '<h3 class="rc-h">Review your order</h3>'
+    + accountBox(plan)
     + '<div class="rc-terms">' + r.join('') + '</div>'
     + '<p class="rc-p" style="margin:12px 0 4px;color:#e9ecf6">' + summary + '</p>'
     + '<button id="rc-confirm" class="btn btn-grad rc-btn" data-plan-confirm="' + esc(plan) + '">' + btn + '</button>'
@@ -256,8 +312,10 @@ function viewConfirm(plan) {
 /* ---- 日本語版(従来どおり・不変) ---- */
 function viewLoginJa(plan) {
   return '<h3 class="rc-h">ログインして申し込む</h3>'
-    + '<p class="rc-p">' + esc(planLabel(plan)) + ' に申し込みます。メールアドレスへログインリンクを送ります（同じアカウントでアプリでも有効になります）。</p>'
-    + '<input id="rc-email" class="rc-input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" />'
+    + '<p class="rc-p">' + esc(planLabel(plan)) + ' に申し込みます。メールアドレスへログインリンクを送ります。アプリで登録したメールと同じメールの場合に、アプリでも有効になります。</p>'
+    + noticeBox()
+    + '<input id="rc-email" class="rc-input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(appEmail) + '" />'
+    + emailWarnBox()
     + '<button id="rc-send" class="btn btn-grad rc-btn" data-plan="' + esc(plan) + '">ログインリンクを送る</button>'
     + '<p id="rc-msg" class="rc-msg"></p>'
     + '<button class="rc-x" data-rc-close aria-label="閉じる">×</button>';
@@ -309,6 +367,7 @@ function viewConfirmJa(plan) {
   row('提供時期', '決済完了後' + (m.trial ? '（お試しはお申し込み後）' : '') + '、ただちに利用可能');
   row('返金', 'デジタル役務・コインの性質上、原則不可（詳細は特商法表記）');
   return '<h3 class="rc-h">お申し込み内容の確認</h3>'
+    + accountBox(plan)
     + '<div class="rc-terms">' + r.join('') + '</div>'
     + '<p class="rc-note">下のボタンを押すと、上記の内容で'
     + (m.sub ? '<b>課金（自動更新サブスクリプション）契約が成立</b>します。' : '<b>購入が確定</b>します。') + '</p>'
@@ -382,6 +441,14 @@ document.addEventListener('click', async (ev) => {
   const confirmBtn = ev.target.closest ? ev.target.closest('[data-plan-confirm]') : null;
   if (confirmBtn) { ev.preventDefault(); doPurchase(confirmBtn.getAttribute('data-plan-confirm')); return; }
 
+  const relogin = ev.target.closest ? ev.target.closest('[data-rc-relogin]') : null;
+  if (relogin) {
+    ev.preventDefault();
+    try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+    currentUser = null;
+    openModal(viewLogin(relogin.getAttribute('data-rc-relogin')));
+    return;
+  }
   if (ev.target.id === 'rc-send') {
     const plan = ev.target.getAttribute('data-plan');
     const email = (($('rc-email') || {}).value || '').trim();
@@ -400,6 +467,7 @@ document.addEventListener('click', async (ev) => {
 
 /* ============ 初期化: マジックリンク復帰後 ?checkout=plan で購入再開 ============ */
 (async function init() {
+  try { paintPlansNotice(); } catch (e) {}
   try {
     await ensureSupabase();
     const params = new URLSearchParams(location.search);
