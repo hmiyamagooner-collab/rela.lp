@@ -32,17 +32,19 @@ const PLAN_LABEL = EN ? {
   premium: 'PREMIUM（¥3,800/月）',
   coins_180: 'RELA 180コイン（¥300）'
 };
+// 2026-12 #129: Web(この LP)の無料お試しは表示しない。0 にすると、確認画面・完了画面とも、お試しの文は一切出ない。
+const WEB_TRIAL_DAYS = 0;
 const COIN_PACKAGES = { coins_180: 180 }; // 消費型: 識別子→付与コイン枚数
 // 申込み最終確認画面（特商法：金額・無料期間・自動更新・解約期限/方法を購入確定前に表示）用のメタ
 // 英語版の価格表記は法務原稿(Legal Notice & Subscription Terms)と同じ "US$" で統一
 const PLAN_META = EN ? {
   basic:     { name: 'BASIC',          price: 'US$4.99',  sub: true,  trial: 0 },
-  standard:  { name: 'STANDARD',       price: 'US$9.99',  sub: true,  trial: 3 },
+  standard:  { name: 'STANDARD',       price: 'US$9.99',  sub: true,  trial: WEB_TRIAL_DAYS },
   premium:   { name: 'PREMIUM',        price: 'US$24.99', sub: true,  trial: 0 },
   coins_180: { name: 'RELA 180 Coins', price: 'US$2.99',  sub: false, trial: 0 }
 } : {
   basic:     { name: 'BASIC',        price: '¥500',   sub: true,  trial: 0 },
-  standard:  { name: 'STANDARD',     price: '¥1,500', sub: true,  trial: 3 },
+  standard:  { name: 'STANDARD',     price: '¥1,500', sub: true,  trial: WEB_TRIAL_DAYS },
   premium:   { name: 'PREMIUM',      price: '¥3,800', sub: true,  trial: 0 },
   coins_180: { name: 'RELA 180コイン', price: '¥300',   sub: false, trial: 0 }
 };
@@ -160,7 +162,7 @@ function viewDone(plan, info) {
     // 無料体験(Standard): 法務指示書 2026-09-11 / Terms §6「体験終了日と初回課金日を確認メッセージにも表示」。RevenueCatの
     // entitlement(expirationDate=体験終了日)が取れればその日付、取れなければ申込みから3日後の概算で表示する。
     var trialEn = '';
-    if (plan === 'standard') {
+    if (plan === 'standard' && WEB_TRIAL_DAYS) {
       var end = null;
       try { var ent = info && info.entitlements && info.entitlements.active && info.entitlements.active.standard; var raw = ent && (ent.expirationDate || ent.expiresDate); if (raw) end = new Date(raw); } catch (e) {}
       if (!end || isNaN(end.getTime())) end = new Date(Date.now() + 3 * 864e5);
@@ -172,6 +174,24 @@ function viewDone(plan, info) {
       + '<a class="btn btn-grad rc-btn" href="https://rela.website/en/">Open RELA</a>';
   }
   return viewDoneJa(plan);
+}
+// 2026-12 #129: 契約中の人には購入ボタンを出さない(二重契約を防ぐ)。管理画面(managementURL)が無ければ問い合わせ先。
+const SUPPORT_MAIL = 'info@gooner-info.co.jp';
+function viewSubscribed(plan, url) {
+  var name = esc((PLAN_META[plan] || {}).name || '');
+  var link = url
+    ? '<a class="btn btn-grad rc-btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + (EN ? 'Change or cancel your plan' : 'プランの変更・解約はこちら') + '</a>'
+    : '<p class="rc-p">' + (EN ? 'To change or cancel your plan, please contact ' : 'プランの変更・解約は、') + '<a href="mailto:' + SUPPORT_MAIL + '">' + SUPPORT_MAIL + '</a>' + (EN ? '.' : ' までお問い合わせください。') + '</p>';
+  if (EN) return '<h3 class="rc-h">You are already subscribed (' + name + ' plan)</h3>'
+    + '<p class="rc-p">To avoid a duplicate subscription, you cannot start another plan here. You can change or cancel your plan below.</p>'
+    + link + '<button class="btn btn-line rc-btn" data-rc-close>Close</button>';
+  return '<h3 class="rc-h">ご契約中です（' + name + 'プラン）</h3>'
+    + '<p class="rc-p">二重の契約を防ぐため、ここから新しくプランをお申し込みいただくことはできません。プランの変更・解約は下のリンクからお手続きください。</p>'
+    + link + '<button class="btn btn-line rc-btn" data-rc-close>閉じる</button>';
+}
+function viewCheckFail() {
+  if (EN) return '<h3 class="rc-h">Please try again</h3><p class="rc-p">We could not confirm your current plan. Please try again in a little while.</p><button class="btn btn-line rc-btn" data-rc-close>Close</button>';
+  return '<h3 class="rc-h">もう一度お試しください</h3><p class="rc-p">ご契約の状況を確認できませんでした。時間をおいてもう一度お試しください。</p><button class="btn btn-line rc-btn" data-rc-close>閉じる</button>';
 }
 function viewError(msg) {
   if (EN) return '<h3 class="rc-h">Error</h3>'
@@ -298,10 +318,33 @@ function viewConfirmJa(plan) {
 }
 
 /* ============ 購入フロー ============ */
+// いま契約中のプラン(RevenueCat の active な entitlement)。契約中でなければ null。確かめられない時は例外(=購入させない側に倒す)
+const SUB_PLANS = ['basic', 'standard', 'premium'];
+async function activePlanOf(inst) {
+  const info = await inst.getCustomerInfo();
+  const act = (info && info.entitlements && info.entitlements.active) || {};
+  const plan = SUB_PLANS.find((p) => act[p]);
+  return plan ? { plan: plan, url: (info && info.managementURL) || '' } : null;
+}
+// サブスクの購入前の確認。通したら true。止めた時は、その理由の画面を出して false(コインは確認しない=契約中でも買える)
+async function guardSubscription(plan, user) {
+  if (!(PLAN_META[plan] || {}).sub) return true;
+  const inst = await ensureRC(user.id);
+  if (!inst) { openModal(viewNotReady()); return false; }
+  try {
+    const a = await activePlanOf(inst);
+    if (a) { openModal(viewSubscribed(a.plan, a.url)); return false; }
+  } catch (e) { console.warn('[RELA] subscription check failed', e); openModal(viewCheckFail()); return false; }
+  return true;
+}
 async function runCheckout(plan) {
   if (!PLAN_LABEL[plan]) return;
   const user = await refreshUser();
   if (!user) { openModal(viewLogin(plan)); return; }
+  if ((PLAN_META[plan] || {}).sub) {
+    openModal(viewProcessing(EN ? 'Checking your plan…' : 'ご契約の状況を確認中…'));
+    if (!(await guardSubscription(plan, user))) return;
+  }
   // 未ログインでなければ、購入前に「申込み内容の最終確認」を必ず表示（特商法）
   openModal(viewConfirm(plan));
 }
@@ -310,6 +353,7 @@ async function doPurchase(plan) {
   openModal(viewProcessing(EN ? 'Preparing checkout…' : '購入手続きを準備中…'));
   const user = await refreshUser();
   if (!user) { openModal(viewLogin(plan)); return; }
+  if (!(await guardSubscription(plan, user))) return;   // 確認画面を開いたままの間に契約が入った場合の守り
   const inst = await ensureRC(user.id);
   if (!inst) { openModal(viewNotReady()); return; }
   try {
