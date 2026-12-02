@@ -51,15 +51,19 @@ let rcKey = null;        // /api/rc-config から取得した公開キー（null
 let currentUser = null;  // ログイン中ユーザー
 
 /* ============ 指示書#128: アプリと同じメールで購入してもらう ============ */
-// アプリから ?email= で渡されたメールを覚え、アドレス欄からはすぐ消す(ログインのメールから戻った後も使うので 24 時間だけ端末に置く)。
+// アプリから #email= で渡されたメールを覚え、アドレス欄からはすぐ消す(# 以降はサーバーに送られない。ログインのメールから戻った後も使うので 24 時間だけ端末に置く)。
 const APP_EMAIL_KEY = 'rela_app_email';
 const APP_EMAIL_TTL = 24 * 3600 * 1000;
 const isEmail = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v || '');
 const appEmail = (function () {
   try {
     const u = new URL(location.href);
-    const q = (u.searchParams.get('email') || '').trim();
-    if (u.searchParams.has('email')) { u.searchParams.delete('email'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+    const hp = new URLSearchParams(u.hash.replace(/^#/, ''));
+    const q = (hp.get('email') || '').trim();
+    if (hp.has('email')) {   // アドレス欄は #plans に戻し、料金プランの位置へ移す
+      history.replaceState(null, '', u.pathname + u.search + '#plans');
+      window.addEventListener('load', () => { const p = document.getElementById('plans'); if (p && p.scrollIntoView) p.scrollIntoView(); });
+    }
     if (isEmail(q)) { localStorage.setItem(APP_EMAIL_KEY, JSON.stringify({ v: q, at: Date.now() })); return q; }
     const s = JSON.parse(localStorage.getItem(APP_EMAIL_KEY) || 'null');
     if (s && isEmail(s.v) && Date.now() - s.at < APP_EMAIL_TTL) return s.v;
