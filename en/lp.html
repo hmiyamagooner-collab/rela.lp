@@ -466,6 +466,10 @@ header{position:fixed;inset:0 0 auto 0;z-index:60;backdrop-filter:blur(14px);
 .p-price{font-family:'Inter',sans-serif;font-weight:700;font-size:32px;color:var(--cyan);
   text-shadow:0 0 14px rgba(79,216,255,.4)}
 .p-price small{font-size:12px;font-weight:400;color:var(--ink-dim)}
+/* キャンペーン期間中だけ campaign.js が足す要素 */
+.p-price .camp-was{display:block;font-size:15px;font-weight:500;color:var(--ink-dim);text-shadow:none}
+.camp-note{font-size:12px;font-weight:700;color:#f0c860;line-height:1.6;margin:4px 0 8px}
+.camp-note small{display:block;font-size:11px;font-weight:400;color:var(--ink-dim)}
 .p-per{font-size:11.5px;color:var(--ink-dim);margin:2px 0 20px}
 .plan ul{list-style:none;font-size:13px;color:var(--ink-soft);flex:1}
 .plan li{padding:7px 0 7px 22px;position:relative;border-top:1px solid rgba(120,170,255,.1)}
@@ -650,7 +654,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);padding:44px
       </div>
       <div class="plan rv">
         <div class="p-name">BASIC</div>
-        <div class="p-price num">$4.99<small>/month</small></div>
+        <div class="p-price num" data-camp-card="basic">$4.99<small>/month</small></div>
         <div class="p-per">For getting to know one person deeply</div>
         <ul>
           <li>Register up to 3 partners</li>
@@ -662,7 +666,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);padding:44px
       <div class="plan featured rv">
         <span class="badge">Most popular</span>
         <div class="p-name">STANDARD</div>
-        <div class="p-price num">$9.99<small>/month</small></div>
+        <div class="p-price num" data-camp-card="standard">$9.99<small>/month</small></div>
         <div class="p-per">For those serious about building relationships</div>
         <ul>
           <li>Register up to 5 partners</li>
@@ -674,7 +678,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);padding:44px
       </div>
       <div class="plan rv">
         <div class="p-name">PREMIUM<svg class="vip-badge" viewBox="0 0 44 22" role="img" aria-label="VIP"><defs><linearGradient id="vgP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2bd"></stop><stop offset=".45" stop-color="#f3cb50"></stop><stop offset="1" stop-color="#b3800f"></stop></linearGradient><linearGradient id="vsP" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset=".5" stop-color="#fff" stop-opacity=".85"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient></defs><rect x=".6" y=".6" width="42.8" height="20.8" rx="10.4" fill="url(#vgP)" stroke="#7a5509" stroke-width="1"></rect><path d="M7 3.7H37" stroke="url(#vsP)" stroke-width="1.2" stroke-linecap="round"></path><path d="M28.5 1.5L22.5 20.5" stroke="#fff" stroke-opacity=".26" stroke-width="2.6"></path><text x="22" y="15.3" text-anchor="middle" font-size="12.5" font-weight="900" fill="#1a1206" font-family="Georgia,'Times New Roman',serif" letter-spacing="1.1">VIP</text></svg></div>
-        <div class="p-price num">$24.99<small>/month</small></div>
+        <div class="p-price num" data-camp-card="premium">$24.99<small>/month</small></div>
         <div class="p-per">Every relationship, without limits</div>
         <ul>
           <li>Unlimited partner registrations</li>
@@ -824,6 +828,7 @@ if(tog&&links){
     background: transparent; color: #8891ad; font-size: 22px; line-height: 1; cursor: pointer; }
 </style>
 <div id="rc-modal" role="dialog" aria-modal="true"><div class="rc-card"><div id="rc-modal-body"></div></div></div>
+<script type="module" src="../campaign.js"></script>
 <script type="module" src="../checkout.js"></script>
 <script>/* brand "RELA" を自動翻訳(relax→リラックス)から保護: translate="no"を付与 */
 (function(){function mark(el){try{if(el&&el.getAttribute&&el.getAttribute('translate')!=='no'&&!el.closest('[translate="no"]'))el.setAttribute('translate','no');}catch(e){}}function scan(root){try{var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n;while(n=w.nextNode()){if(/RELA/.test(n.nodeValue||''))mark(n.parentElement);}}catch(e){}}function init(){scan(document.body);try{new MutationObserver(function(ms){ms.forEach(function(m){(m.addedNodes||[]).forEach(function(nd){if(nd.nodeType===1)scan(nd);else if(nd.nodeType===3&&/RELA/.test(nd.nodeValue||''))mark(nd.parentElement);});});}).observe(document.body,{childList:true,subtree:true});}catch(e){}}if(document.readyState!=='loading')init();else document.addEventListener('DOMContentLoaded',init);})();</script>
