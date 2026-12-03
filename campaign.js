@@ -3,7 +3,7 @@
  *   [data-camp-card="basic|standard|premium"] … 料金カードの値段(通常価格に取り消し線を付けて、下に約束の文を足す)
  *   [data-camp-price="…"]                     … 文章の中の月額(値段の文字だけ差し替える)
  */
-export const CAMPAIGN_START = Date.parse('2026-12-04T21:00:00+09:00');
+export const CAMPAIGN_START = Date.parse('2026-12-03T21:00:00+09:00');
 export const CAMPAIGN_END = Date.parse('2027-01-15T23:59:59+09:00');
 
 const EN = document.documentElement.lang === 'en';
