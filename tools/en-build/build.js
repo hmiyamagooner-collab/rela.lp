@@ -86,7 +86,7 @@ for (const pg of PAGES) {
     }
     let m = v.match(/^\.?\/?([a-z]+)\.html(#.*)?$/) || v.match(/^\.?\/?(lp|index)(#.*)?$/);
     if (m) { const name = m[1], hash = m[2] || ""; if (PAGES.includes(name)) return "./" + name + ".html" + hash; if (LEGAL.includes(name)) return "./" + legalEnName(name) + ".html" + hash; }
-    if (/^(assets\/|theme\.css|sweep\.css|legal\.css|theme\.js|utm\.js|ig\.js|lang\.js|checkout\.js|budoux-ja\.min\.js|jp-wrap\.js)/.test(v)) return "../" + v;
+    if (/^(assets\/|theme\.css|sweep\.css|legal\.css|theme\.js|utm\.js|ig\.js|lang\.js|checkout\.js|campaign\.js|budoux-ja\.min\.js|jp-wrap\.js)/.test(v)) return "../" + v;
     return v;
   };
   doc.querySelectorAll("[href],[src],[poster]").forEach(el => ["href", "src", "poster"].forEach(a => { if (el.hasAttribute(a)) el.setAttribute(a, fixPath(el.getAttribute(a))); }));
@@ -141,7 +141,9 @@ for (const pg of PAGES) {
       console.log("  [index] Google Play カードは COMING SOON 表示(config.json playAvailable=false)");
     }
   }
-  const out = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
+  let out = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
+  // 英語トップは、日本語トップに無い campaign.js(期間限定の表示)を末尾で読む
+  if (pg === "index" && !out.includes("campaign.js")) out = out.replace("</body></html>", () => '<script type="module" src="../campaign.js"></script>\n</body></html>');
   fs.writeFileSync(path.join(OUT, pg + ".html"), out);
   report[pg] = { hits, missing: [...missing] };
 }
