@@ -116,6 +116,8 @@ for (const pg of PAGES) {
     // 8b) index: App Store 公式バッジを英語版(Apple配布SVG)に差し替え(日本語版は assets/badge-appstore-ja.svg)
     const bdg = doc.querySelector("a.get-card[href*=\"apps.apple.com\"] img.get-badge");
     if (bdg) { bdg.setAttribute("src", "../assets/badge-appstore-en.svg"); bdg.setAttribute("alt", "Download on the App Store"); bdg.setAttribute("width", "120"); }
+    // 8b-2) 日本語版は日本のストア(/jp/)へ。英語版は国指定なし(端末の国のストア)に戻す
+    doc.querySelectorAll('a[href*="apps.apple.com/jp/"]').forEach(a => a.setAttribute("href", a.getAttribute("href").replace("apps.apple.com/jp/", "apps.apple.com/")));
     // 8c) index: Google Play 公式バッジを英語版(GET IT ON Google Play)に差し替え(日本語版は assets/badge-googleplay-ja.png)
     const gbdg = doc.querySelector("a.get-card[href*=\"play.google.com\"] img.get-badge");
     if (gbdg) { gbdg.setAttribute("src", "../assets/badge-googleplay-en.png"); gbdg.setAttribute("alt", "Get it on Google Play"); }
