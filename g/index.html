@@ -61,7 +61,7 @@ ol{margin:0;padding-left:1.4em}li{margin:6px 0}
   <section class="card">
     <h2 id="h-app">まだRELAをお持ちでない方</h2>
     <div class="badges">
-      <a id="b-ios" href="https://apps.apple.com/app/rela-ai-concierge/id6824163479?utm_source=lp&amp;utm_medium=gift&amp;utm_campaign=ios" rel="noopener noreferrer"><img id="i-ios" src="/assets/badge-appstore-ja.svg" alt="App Storeからダウンロード" width="109" height="40"></a>
+      <a id="b-ios" href="https://apps.apple.com/jp/app/rela-ai-concierge/id6824163479?utm_source=lp&amp;utm_medium=gift&amp;utm_campaign=ios" rel="noopener noreferrer"><img id="i-ios" src="/assets/badge-appstore-ja.svg" alt="App Storeからダウンロード" width="109" height="40"></a>
       <a id="b-and" href="https://play.google.com/store/apps/details?id=info.gooner.rela&amp;utm_source=lp&amp;utm_medium=gift&amp;utm_campaign=android" rel="noopener noreferrer"><img id="i-and" class="play" src="/assets/badge-googleplay-ja.png" alt="Google Play で手に入れよう" width="137" height="53"></a>
     </div>
   </section>
@@ -82,7 +82,7 @@ ol{margin:0;padding-left:1.4em}li{margin:6px 0}
     set('h1', T.h1); set('h-steps', T.steps); set('s1', T.s1); set('s2', T.s2); set('copy', T.copy);
     set('fbp', T.fb); set('h-app', T.app); set('note', T.note);
     var ii = document.getElementById('i-ios'), ia = document.getElementById('i-and');   // 英語のバッジ(LP の英語版と同じ画像)
-    ii.src = '/assets/badge-appstore-en.svg'; ii.alt = T.ios; ia.src = '/assets/badge-googleplay-en.png'; ia.alt = T.and;
+    ii.src = '/assets/badge-appstore-en.svg'; ii.alt = T.ios; var bi = document.getElementById('b-ios'); bi.href = bi.href.replace('apps.apple.com/jp/', 'apps.apple.com/'); ia.src = '/assets/badge-googleplay-en.png'; ia.alt = T.and;
   }
   var msg = document.getElementById('msg'), fb = document.getElementById('fb'), fbi = document.getElementById('fbi');
   function done() { msg.textContent = en ? 'Copied!' : 'コピーしました'; fb.classList.remove('show'); fbi.value = ''; }

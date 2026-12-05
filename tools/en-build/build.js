@@ -79,6 +79,7 @@ for (const pg of PAGES) {
   // 6) パス書き換え(en/ 配下から親のアセット/共通JS/CSSを参照。ページ間リンクは英語版へ、法務ページは日本語版へ)
   const fixPath = (v) => {
     if (!v) return v;
+    if (v.startsWith("https://apps.apple.com/jp/")) return v.replace("apps.apple.com/jp/", "apps.apple.com/");   // 日本のストア指定は日本語ページだけ
     if (/^(https?:|mailto:|tel:|#|data:|\/)/.test(v)) {
       if (v === "https://rela.website/") return "https://rela.website/en/";
       if (v.startsWith("https://rela.website/?")) return "https://rela.website/en/" + v.slice("https://rela.website/".length);
