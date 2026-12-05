@@ -210,10 +210,27 @@ function viewNotReady() {
   return viewNotReadyJa();
 }
 function enDate(d) { try { return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) { return d.toDateString(); } }
+// 2026-12-06 ヒロさん「スマホでご利用の場合は…とハッキリと伝える」: 買ったあと、アプリでの使い方が分からず離れる方がいたため、完了画面に次にすることを手順で出す
+var STORE_IOS = 'https://apps.apple.com/jp/app/rela-ai-concierge/id6824163479?utm_source=lp&utm_medium=done&utm_campaign=ios';
+var STORE_AND = 'https://play.google.com/store/apps/details?id=info.gooner.rela&utm_source=lp&utm_medium=done';
+var PHONE_BOX = 'text-align:left;margin:14px 0 6px;padding:14px 16px;border-radius:12px;border:1px solid rgba(190,215,255,.45);background:rgba(20,28,60,.55);color:#e9ecf6;font-size:13.5px;line-height:1.75';
+function phoneGuide() {
+  var em = ''; try { em = (currentUser && currentUser.email) || ''; } catch (e) {}
+  if (EN) return '<div style="' + PHONE_BOX + '"><b style="display:block;font-size:14.5px;margin-bottom:6px">Using RELA on your phone?</b>'
+    + '1. Install the <b>RELA</b> app from the App Store (iPhone) or Google Play (Android).<br>'
+    + '2. Open the app and sign in with <b>the same email address' + (em ? ' (' + esc(em) + ')' : '') + '</b> you used for this purchase.<br>'
+    + '3. Your purchase will appear automatically. If it does not, close and reopen the app.'
+    + '<div style="display:flex;gap:8px;margin-top:12px"><a class="btn btn-line rc-btn" style="flex:1;margin:0" href="' + STORE_IOS.replace('/jp/', '/') + '" target="_blank" rel="noopener">App Store</a><a class="btn btn-line rc-btn" style="flex:1;margin:0" href="' + STORE_AND + '" target="_blank" rel="noopener">Google Play</a></div></div>';
+  return '<div style="' + PHONE_BOX + '"><b style="display:block;font-size:14.5px;margin-bottom:6px">スマホでご利用の場合は</b>'
+    + '1. App Store（iPhone）または Google Play（Android）で <b>RELA</b> アプリを入れてください。<br>'
+    + '2. アプリを開き、<b>このご購入と同じメールアドレス' + (em ? '（' + esc(em) + '）' : '') + '</b>でログインしてください。<br>'
+    + '3. ご購入内容は自動で反映されます。反映されない場合は、アプリを開き直してください。'
+    + '<div style="display:flex;gap:8px;margin-top:12px"><a class="btn btn-line rc-btn" style="flex:1;margin:0" href="' + STORE_IOS + '" target="_blank" rel="noopener">App Store</a><a class="btn btn-line rc-btn" style="flex:1;margin:0" href="' + STORE_AND + '" target="_blank" rel="noopener">Google Play</a></div></div>';
+}
 function viewDone(plan, info) {
   if (EN) {
     var isCoinEn = !!COIN_PACKAGES[plan];
-    var noteEn = '<br><span style="opacity:.85">It applies to RELA (app / browser) signed in with the same account. If it takes a moment, reopen the app.<br>💡 To make sure it applies on every device and browser, we recommend registering an <b>email address and password</b> in the app under Settings → “Data transfer”.</span>';
+    var noteEn = '<br><span style="opacity:.85">It applies to RELA (app / browser) signed in with the same account. If it takes a moment, reopen the app.</span>';
     // 無料体験(Standard): 法務指示書 2026-09-11 / Terms §6「体験終了日と初回課金日を確認メッセージにも表示」。RevenueCatの
     // entitlement(expirationDate=体験終了日)が取れればその日付、取れなければ申込みから3日後の概算で表示する。
     var trialEn = '';
@@ -226,7 +243,8 @@ function viewDone(plan, info) {
     var bodyEn = isCoinEn ? (COIN_PACKAGES[plan] + ' coins have been added.' + noteEn) : (esc(planLabel(plan)) + ' is now active.' + trialEn + noteEn);
     return '<h3 class="rc-h">Thank you for your purchase</h3>'
       + '<p class="rc-p">' + bodyEn + '</p>'
-      + '<a class="btn btn-grad rc-btn" href="https://rela.website/en/">Open RELA</a>';
+      + phoneGuide()
+      + '<a class="btn btn-grad rc-btn" href="https://rela.website/en/">Open RELA in this browser</a>';
   }
   return viewDoneJa(plan);
 }
@@ -333,13 +351,14 @@ function viewNotReadyJa() {
 }
 function viewDoneJa(plan) {
   var isCoin = !!COIN_PACKAGES[plan];
-  var reflectNote = '<br><span style="opacity:.85">同じアカウントでログインしたRELA（アプリ／ブラウザ）に反映されます。反映まで少し時間がかかる場合は、アプリを開き直してください。<br>💡 どの端末・ブラウザでも確実に反映させるには、アプリの設定「データの引継ぎ」で<b>メールアドレスとパスワードの登録</b>がおすすめです。</span>';
+  var reflectNote = '<br><span style="opacity:.85">同じアカウントでログインしたRELA（アプリ／ブラウザ）に反映されます。反映まで少し時間がかかる場合は、アプリを開き直してください。</span>';
   var body = isCoin
     ? (COIN_PACKAGES[plan] + 'コインを付与しました。' + reflectNote)
     : (esc(planLabel(plan)) + ' が有効になりました。' + reflectNote);
   return '<h3 class="rc-h">ご購入ありがとうございます</h3>'
     + '<p class="rc-p">' + body + '</p>'
-    + '<a class="btn btn-grad rc-btn" href="https://rela.website/">RELAをひらく</a>';
+    + phoneGuide()
+    + '<a class="btn btn-grad rc-btn" href="https://rela.website/">このままブラウザでRELAをひらく</a>';
 }
 function viewErrorJa(msg) {
   return '<h3 class="rc-h">エラー</h3>'
