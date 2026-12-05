@@ -250,17 +250,29 @@ function viewDone(plan, info) {
 }
 // 2026-12 #129: 契約中の人には購入ボタンを出さない(二重契約を防ぐ)。管理画面(managementURL)が無ければ問い合わせ先。
 const SUPPORT_MAIL = 'info@gooner-info.co.jp';
-function viewSubscribed(plan, url) {
+function viewSubscribed(plan, url, store) {
+  // 2026-12-06 ヒロさん(画面): App Store などで契約している方は管理画面(managementURL)が無く、「下のリンクから」と書いてあるのにリンクが無く、問い合わせ先だけが出ていた。
+  // 契約した場所(store)ごとに、変更・解約のしかたをそのまま書く。
   var name = esc((PLAN_META[plan] || {}).name || '');
-  var link = url
-    ? '<a class="btn btn-grad rc-btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + (EN ? 'Change or cancel your plan' : 'プランの変更・解約はこちら') + '</a>'
-    : '<p class="rc-p">' + (EN ? 'To change or cancel your plan, please contact ' : 'プランの変更・解約は、') + '<a href="mailto:' + SUPPORT_MAIL + '">' + SUPPORT_MAIL + '</a>' + (EN ? '.' : ' までお問い合わせください。') + '</p>';
+  var st = String(store || '').toLowerCase();
+  var how;
+  if (url) how = '<a class="btn btn-grad rc-btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + (EN ? 'Change or cancel your plan' : 'プランの変更・解約はこちら') + '</a>';
+  else if (st.indexOf('app_store') >= 0 || st.indexOf('mac_app_store') >= 0) how = '<p class="rc-p">' + (EN
+      ? 'You subscribed through the <b>App Store</b>. To change or cancel, on your iPhone open <b>Settings → your name → Subscriptions → RELA</b>.'
+      : 'このプランは <b>App Store</b> でご契約いただいています。変更・解約は、iPhone の <b>設定 → 一番上のお名前 → サブスクリプション → RELA</b> から行えます。') + '</p>';
+  else if (st.indexOf('play_store') >= 0) how = '<p class="rc-p">' + (EN
+      ? 'You subscribed through <b>Google Play</b>. To change or cancel, open the <b>Play Store → your profile → Payments &amp; subscriptions → Subscriptions → RELA</b>.'
+      : 'このプランは <b>Google Play</b> でご契約いただいています。変更・解約は、<b>Play ストア → プロフィール → お支払いと定期購入 → 定期購入 → RELA</b> から行えます。') + '</p>';
+  else if (st.indexOf('promo') >= 0) how = '<p class="rc-p">' + (EN
+      ? 'This plan was granted to your account as a special offer, so there is nothing to cancel. For questions, contact <a href="mailto:' + SUPPORT_MAIL + '">' + SUPPORT_MAIL + '</a>.'
+      : 'このプランは特典としてアカウントに付与されているため、解約のお手続きは不要です。ご不明な点は <a href="mailto:' + SUPPORT_MAIL + '">' + SUPPORT_MAIL + '</a> までお問い合わせください。') + '</p>';
+  else how = '<p class="rc-p">' + (EN ? 'To change or cancel your plan, please contact ' : 'プランの変更・解約は、') + '<a href="mailto:' + SUPPORT_MAIL + '">' + SUPPORT_MAIL + '</a>' + (EN ? '.' : ' までお問い合わせください。') + '</p>';
   if (EN) return '<h3 class="rc-h">You are already subscribed (' + name + ' plan)</h3>'
-    + '<p class="rc-p">To avoid a duplicate subscription, you cannot start another plan here. You can change or cancel your plan below.</p>'
-    + link + '<button class="btn btn-line rc-btn" data-rc-close>Close</button>';
+    + '<p class="rc-p">To avoid a duplicate subscription, you cannot start another plan here.</p>'
+    + how + '<button class="btn btn-line rc-btn" data-rc-close>Close</button>';
   return '<h3 class="rc-h">ご契約中です（' + name + 'プラン）</h3>'
-    + '<p class="rc-p">二重の契約を防ぐため、ここから新しくプランをお申し込みいただくことはできません。プランの変更・解約は下のリンクからお手続きください。</p>'
-    + link + '<button class="btn btn-line rc-btn" data-rc-close>閉じる</button>';
+    + '<p class="rc-p">二重の契約を防ぐため、ここから新しくプランをお申し込みいただくことはできません。</p>'
+    + how + '<button class="btn btn-line rc-btn" data-rc-close>閉じる</button>';
 }
 function viewCheckFail() {
   if (EN) return '<h3 class="rc-h">Please try again</h3><p class="rc-p">We could not confirm your current plan. Please try again in a little while.</p><button class="btn btn-line rc-btn" data-rc-close>Close</button>';
@@ -402,7 +414,7 @@ async function activePlanOf(inst) {
   const info = await inst.getCustomerInfo();
   const act = (info && info.entitlements && info.entitlements.active) || {};
   const plan = SUB_PLANS.find((p) => act[p]);
-  return plan ? { plan: plan, url: (info && info.managementURL) || '' } : null;
+  return plan ? { plan: plan, url: (info && info.managementURL) || '', store: String((act[plan] && act[plan].store) || '') } : null;   // store: app_store / play_store / rc_billing(Web) / promotional など
 }
 // サブスクの購入前の確認。通したら true。止めた時は、その理由の画面を出して false(コインは確認しない=契約中でも買える)
 async function guardSubscription(plan, user) {
@@ -411,7 +423,7 @@ async function guardSubscription(plan, user) {
   if (!inst) { openModal(viewNotReady()); return false; }
   try {
     const a = await activePlanOf(inst);
-    if (a) { openModal(viewSubscribed(a.plan, a.url)); return false; }
+    if (a) { openModal(viewSubscribed(a.plan, a.url, a.store)); return false; }
   } catch (e) { console.warn('[RELA] subscription check failed', e); openModal(viewCheckFail()); return false; }
   return true;
 }
