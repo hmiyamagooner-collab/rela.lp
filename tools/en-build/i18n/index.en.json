@@ -2,7 +2,7 @@
  "__overrides": [
   {
    "selector": ".promo-text",
-   "html": "For first-time users — <b>3-day free Standard</b><span class=\"plus\">+</span><span class=\"gift\">180 coins</span>"
+   "html": "For first-time users — <span class=\"gift\">180 coins</span>"
   },
   {
    "contains": "可視化",
@@ -18,13 +18,10 @@
    "attrs": { "href": "https://www.instagram.com/rela_ai_en", "aria-label": "Instagram @rela_ai_en" }
   },
   {
-   "_comment": "法務指示書 2026-09-11 §3: 無料登録と有料の無料体験を分けて表示(英語版のみ)。1行目=無料アカウント作成、2行目=Standard無料体験(決済手段が必要・US$9.99/月・24時間前解約)",
-   "selector": "p.seq.s5:has(> a[href=\"./lp#plans\"])",
-   "html": "Create a free account – no credit card required."
-  },
-  {
+   "_comment": "指示書#129 以降: Web の3日間無料は表示しない。無料登録の1行だけ(英語版のみ。クレジットカード不要)",
    "selector": "p.note.seq.s5",
-   "html": "<a href=\"./lp#plans\" style=\"color:var(--cyan);text-decoration:underline;font-weight:700\">Start a 3-day Standard trial</a> – payment method required. Then US$9.99/month plus applicable tax unless canceled at least 24 hours before the trial ends."
+   "html": "Create a free account – no credit card required.",
+   "attrs": { "class": "seq s5", "style": "text-align:center;margin-top:8px;font-size:12.5px;line-height:1.5" }
   }
  ],
  "@rela_ai": "@rela_ai_en",
