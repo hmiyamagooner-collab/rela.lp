@@ -455,5 +455,5 @@ footer a.ig.sns-x svg{filter:drop-shadow(0 6px 16px rgba(255,255,255,.14))}
 (function(){function mark(el){try{if(el&&el.getAttribute&&el.getAttribute('translate')!=='no'&&!el.closest('[translate="no"]'))el.setAttribute('translate','no');}catch(e){}}function scan(root){try{var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n;while(n=w.nextNode()){if(/RELA/.test(n.nodeValue||''))mark(n.parentElement);}}catch(e){}}function init(){scan(document.body);try{new MutationObserver(function(ms){ms.forEach(function(m){(m.addedNodes||[]).forEach(function(nd){if(nd.nodeType===1)scan(nd);else if(nd.nodeType===3&&/RELA/.test(nd.nodeValue||''))mark(nd.parentElement);});});}).observe(document.body,{childList:true,subtree:true});}catch(e){}}if(document.readyState!=='loading')init();else document.addEventListener('DOMContentLoaded',init);})();</script>
 
 
-<script type="module" src="../campaign.js"></script>
+<script type="module" src="../campaign.js?v=20261206b"></script>
 </body></html>
