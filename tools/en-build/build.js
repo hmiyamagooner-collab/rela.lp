@@ -143,7 +143,7 @@ for (const pg of PAGES) {
   }
   let out = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
   // 英語トップは、日本語トップに無い campaign.js(期間限定の表示)を末尾で読む
-  if (pg === "index" && !out.includes("campaign.js")) out = out.replace("</body></html>", () => '<script type="module" src="../campaign.js"></script>\n</body></html>');
+  if (pg === "index" && !out.includes("campaign.js")) out = out.replace("</body></html>", () => '<script type="module" src="../campaign.js?v=20261206b"></script>\n</body></html>');
   fs.writeFileSync(path.join(OUT, pg + ".html"), out);
   report[pg] = { hits, missing: [...missing] };
 }

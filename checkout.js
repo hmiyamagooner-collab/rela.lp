@@ -9,7 +9,7 @@
 
 // Supabase はアプリ本体(renai-crm)と“同一プロジェクト”＝同じ user_id になる（名寄せの要）。
 // ここに置くのは publishable(anon) キー＝公開前提なので安全。
-import { campaignPrice } from './campaign.js';   // 期間限定のキャンペーン価格(表示だけ)
+import { campaignPrice } from './campaign.js?v=20261206b';   // 期間限定のキャンペーン価格(表示だけ)
 
 const SUPABASE_URL = 'https://xmuvgobfompdwhgxnpis.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ne7Q3eR3b-9vkfvk6JuLBw_h0FdkxYt';
