@@ -9,7 +9,7 @@
 
 // Supabase はアプリ本体(renai-crm)と“同一プロジェクト”＝同じ user_id になる（名寄せの要）。
 // ここに置くのは publishable(anon) キー＝公開前提なので安全。
-import { campaignPrice } from './campaign.js?v=20261206b';   // 期間限定のキャンペーン価格(表示だけ)
+import { campaignPrice, KEEP as CAMP_KEEP, NOTE as CAMP_NOTE } from './campaign.js?v=20261207a';   // 期間限定のキャンペーン価格(表示だけ)
 
 const SUPABASE_URL = 'https://xmuvgobfompdwhgxnpis.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ne7Q3eR3b-9vkfvk6JuLBw_h0FdkxYt';
@@ -48,6 +48,15 @@ const PLAN_META = EN ? {
   premium:   { name: 'PREMIUM',      price: '¥3,800', sub: true,  trial: 0 },
   coins_180: { name: 'RELA 180コイン', price: '¥300',   sub: false, trial: 0 }
 };
+
+// 申込み確認画面の「料金」の行の下に出す、キャンペーンの約束の1行。期間中のプラン(campaignPrice がある時)だけ。期間外・コインは ''。文言は campaign.js の KEEP/NOTE と同じ
+function campaignPromiseRow(plan) {
+  if (!campaignPrice(plan)) return '';
+  const reg = PLAN_META[plan].price;
+  const text = EN ? ('Campaign price (regular ' + reg + '). ' + CAMP_KEEP + ' ' + CAMP_NOTE)
+                  : ('キャンペーン価格（通常 ' + reg + '）。' + CAMP_KEEP + '。' + CAMP_NOTE);
+  return '<div class="rc-camp" style="padding:8px 13px;font-size:12px;line-height:1.55;color:#ffd98a;border-top:1px solid rgba(140,150,180,.12)">' + esc(text) + '</div>';
+}
 
 // 画面に出す値段: キャンペーン期間中はキャンペーン価格(期間は campaign.js)。開いたまま期間をまたいでも合うように、使うたびに決める
 function planMeta(plan) {
@@ -301,6 +310,7 @@ function viewConfirm(plan) {
   var trialEnd = m.trial ? enDate(new Date(Date.now() + m.trial * 864e5)) : '';
   row('Plan', esc(m.name || '') + (m.sub ? ' (monthly subscription)' : ' (one-time purchase)'));
   row('Price', price + ' plus applicable tax' + (m.sub ? ' per month' : ''));
+  r.push(campaignPromiseRow(plan));
   if (m.trial) {
     row('Free trial', m.trial + ' days, one per person and account. A payment method is required to start.');
     row('First charge', 'When the trial ends (about ' + esc(trialEnd) + '), unless you cancel at least 24 hours before then');
@@ -384,6 +394,7 @@ function viewConfirmJa(plan) {
   function row(k, v) { r.push('<div class="rc-row"><span>' + k + '</span><b>' + v + '</b></div>'); }
   row('プラン', esc(m.name || '') + (m.sub ? '（月額プラン）' : '（単発購入）'));
   row('料金', esc(m.price || '') + '（税込）' + (m.sub ? ' ／ 月' : ''));
+  r.push(campaignPromiseRow(plan));
   if (m.trial) {
     row('無料お試し', '初回 ' + m.trial + '日間 無料');
     row('初回課金日', '無料期間の終了後（お申し込みから約 ' + m.trial + '日後）');
@@ -453,7 +464,10 @@ async function doPurchase(plan) {
     const pkgs = (cur && cur.availablePackages) || [];
     const pkg = pkgs.find(p => p.identifier === plan);
     if (!pkg) { openModal(viewNotReady()); return; } // ダッシュボード未整備
-    const result = await inst.purchase(EN ? { rcPackage: pkg, selectedLocale: 'en' } : { rcPackage: pkg });
+    // 支払い画面の言語はLPに合わせる(日本語LP=ja / 英語LP=en)。ログイン中のメールを入れておき、支払い画面で改めて聞かれないようにする
+    const params = { rcPackage: pkg, selectedLocale: EN ? 'en' : 'ja' };
+    if (isEmail(user.email)) params.customerEmail = user.email;
+    const result = await inst.purchase(params);
     if (result && result.customerInfo) openModal(viewDone(plan, result.customerInfo));
     else openModal(viewError());
   } catch (e) {
