@@ -11,8 +11,8 @@ const PRICE = EN
   ? { basic: '$1.99', standard: '$3.99', premium: '$9.99' }
   : { basic: '¥300', standard: '¥500', premium: '¥1,500' };
 // 2026-12-06 ヒロさん: 「1/15までが特別価格」と誤解されないよう、加入の締め切り(1/15)と、続く期間(解約するまで)を言い分ける。アプリのキャンペーン帯と同じ言い方
-const KEEP = EN ? 'Join by Jan 15 and keep this price until you cancel.' : '1/15までのご加入で、解約するまでずっとこの価格';
-const NOTE = EN ? '*Rejoining after cancelling is at the regular price.' : '※解約後の再加入は通常価格';
+export const KEEP = EN ? 'Join by Jan 15 and keep this price until you cancel.' : '1/15までのご加入で、解約するまでずっとこの価格';
+export const NOTE = EN ? '*Rejoining after cancelling is at the regular price.' : '※解約後の再加入は通常価格';
 
 export function campaignOn() {
   const t = Date.now();
